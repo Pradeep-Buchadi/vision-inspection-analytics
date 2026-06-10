@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARGUS Fabric Inspection Analytics Dashboard</title>
+    <meta name="description" content="Interactive dashboard for analyzing fabric defect inspection data from ARGUS system">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+    
+    <style>
+        :root {
+            /* Primary Colors */
+            --primary: #E91E63;
+            --primary-dark: #C2185B;
+            --primary-light: #F48FB1;
+            
+            /* Accent Colors */
+            --accent-blue: #00BCD4;
+            --accent-green: #4CAF50;
+            --accent-orange: #FF9800;
+            --accent-purple: #9C27B0;
+            --accent-red: #F44336;
+            
+            /* Gradients */
+            --gradient-primary: linear-gradient(135deg, #E91E63 0%, #9C27B0 100%);
+            --gradient-blue: linear-gradient(135deg, #00BCD4 0%, #2196F3 100%);
+            --gradient-green: linear-gradient(135deg, #4CAF50 0%, #8BC34A 100%);
+            --gradient-orange: linear-gradient(135deg, #FF9800 0%, #FF5722 100%);
+            --gradient-dark: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            
+            /* Dark Theme */
+            --bg-dark: #0a0a0f;
+            --bg-card: rgba(26, 26, 46, 0.8);
+            --bg-card-hover: rgba(36, 36, 66, 0.9);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.7);
+            --text-muted: rgba(255, 255, 255, 0.4);
+            
+            /* Shadows */
+            --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.4);
+            --shadow-glow: 0 0 40px rgba(233, 30, 99, 0.2);
+            
+            /* Animation */
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Background Animation */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(ellipse at 20% 20%, rgba(233, 30, 99, 0.1) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(0, 188, 212, 0.1) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(156, 39, 176, 0.05) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        /* Header */
+        .header {
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1.5rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            max-width: 1800px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: var(--gradient-primary);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1.2rem;
+            box-shadow: var(--shadow-glow);
+        }
+
+        .logo-text h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .logo-text p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .header-info {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .header-stat {
+            text-align: right;
+        }
+
+        .header-stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .header-stat-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            transition: var(--transition);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            background: var(--bg-card-hover);
+            box-shadow: var(--shadow-card);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--gradient-primary);
+        }
+
+        .stat-card:nth-child(2)::before { background: var(--gradient-blue); }
+        .stat-card:nth-child(3)::before { background: var(--gradient-green); }
+        .stat-card:nth-child(4)::before { background: var(--gradient-orange); }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            background: rgba(233, 30, 99, 0.1);
+        }
+
+        .stat-card:nth-child(2) .stat-icon { background: rgba(0, 188, 212, 0.1); }
+        .stat-card:nth-child(3) .stat-icon { background: rgba(76, 175, 80, 0.1); }
+        .stat-card:nth-child(4) .stat-icon { background: rgba(255, 152, 0, 0.1); }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 0.25rem;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-card:nth-child(2) .stat-value { background: var(--gradient-blue); -webkit-background-clip: text; background-clip: text; }
+        .stat-card:nth-child(3) .stat-value { background: var(--gradient-green); -webkit-background-clip: text; background-clip: text; }
+        .stat-card:nth-child(4) .stat-value { background: var(--gradient-orange); -webkit-background-clip: text; background-clip: text; }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        /* Charts Grid */
+        .charts-grid {
+            display: grid;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .charts-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .chart-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 1.5rem;
+            transition: var(--transition);
+        }
+
+        .chart-card:hover {
+            box-shadow: var(--shadow-card);
+        }
+
+        .chart-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .chart-subtitle {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        .chart-badge {
+            background: rgba(233, 30, 99, 0.1);
+            color: var(--primary);
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        .chart-container.tall {
+            height: 400px;
+        }
+
+        /* Data Tables */
+        .table-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 1.5rem;
+            overflow: hidden;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .data-table th {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .data-table tr:hover td {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .data-table .highlight {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        /* Progress Bars */
+        .progress-bar {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            background: var(--gradient-primary);
+            transition: width 1s ease-out;
+        }
+
+        /* Filters */
+        .filters {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: var(--transition);
+            font-family: inherit;
+            font-size: 0.9rem;
+        }
+
+        .filter-btn:hover,
+        .filter-btn.active {
+            background: var(--gradient-primary);
+            color: white;
+            border-color: transparent;
+        }
+
+        /* Loading State */
+        .loading {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 80vh;
+            gap: 1.5rem;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid var(--border-color);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        /* Error State */
+        .error {
+            text-align: center;
+            padding: 4rem;
+        }
+
+        .error-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+
+        .error h2 {
+            color: var(--accent-red);
+            margin-bottom: 0.5rem;
+        }
+
+        .error p {
+            color: var(--text-secondary);
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 1rem;
+                text-align: center;
+            }
+
+            .header-info {
+                justify-content: center;
+            }
+
+            .charts-row {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .filters {
+                justify-content: center;
+            }
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+
+        .animate-in:nth-child(1) { animation-delay: 0.1s; }
+        .animate-in:nth-child(2) { animation-delay: 0.2s; }
+        .animate-in:nth-child(3) { animation-delay: 0.3s; }
+        .animate-in:nth-child(4) { animation-delay: 0.4s; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        /* Full width chart */
+        .full-width {
+            grid-column: 1 / -1;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p class="loading-text">Loading dashboard data...</p>
+        </div>
+    </div>
+
+    <script>
+        // Dashboard Application
+        class ArgussDashboard {
+            constructor() {
+                this.data = null;
+                this.charts = {};
+                this.init();
+            }
+
+            async init() {
+                try {
+                    await this.loadData();
+                    this.render();
+                    this.initCharts();
+                } catch (error) {
+                    this.showError(error);
+                }
+            }
+
+            async loadData() {
+                const response = await fetch('dashboard_data.json');
+                if (!response.ok) {
+                    throw new Error('Data file not found. Please run parse_xml_data.py first.');
+                }
+                this.data = await response.json();
+            }
+
+            formatNumber(num) {
+                return new Intl.NumberFormat().format(num);
+            }
+
+            render() {
+                const app = document.getElementById('app');
+                app.innerHTML = `
+                    <header class="header">
+                        <div class="header-content">
+                            <div class="logo">
+                                <div class="logo-icon">A</div>
+                                <div class="logo-text">
+                                    <h1>ARGUS Dashboard</h1>
+                                    <p>Fabric Inspection Analytics</p>
+                                </div>
+                            </div>
+                            <div class="header-info">
+                                <div class="header-stat">
+                                    <div class="header-stat-value">${Object.keys(this.data.machines).length}</div>
+                                    <div class="header-stat-label">Machines</div>
+                                </div>
+                                <div class="header-stat">
+                                    <div class="header-stat-value">${Object.keys(this.data.fabrics).length}</div>
+                                    <div class="header-stat-label">Fabric Types</div>
+                                </div>
+                                <div class="header-stat">
+                                    <div class="header-stat-value">${Object.keys(this.data.operators).length}</div>
+                                    <div class="header-stat-label">Operators</div>
+                                </div>
+                            </div>
+                        </div>
+                    </header>
+
+                    <main class="container">
+                        <!-- Stats Cards -->
+                        <div class="stats-grid">
+                            <div class="stat-card animate-in">
+                                <div class="stat-icon">📊</div>
+                                <div class="stat-value">${this.formatNumber(this.data.total_rolls)}</div>
+                                <div class="stat-label">Total Rolls Analyzed</div>
+                            </div>
+                            <div class="stat-card animate-in">
+                                <div class="stat-icon">🔍</div>
+                                <div class="stat-value">${this.formatNumber(this.data.total_defects)}</div>
+                                <div class="stat-label">Total Defects Found</div>
+                            </div>
+                            <div class="stat-card animate-in">
+                                <div class="stat-icon">📈</div>
+                                <div class="stat-value">${this.data.avg_defects_per_roll}</div>
+                                <div class="stat-label">Avg Defects per Roll</div>
+                            </div>
+                            <div class="stat-card animate-in">
+                                <div class="stat-icon">🎯</div>
+                                <div class="stat-value">${Object.keys(this.data.defect_types).length}</div>
+                                <div class="stat-label">Defect Types</div>
+                            </div>
+                        </div>
+
+                        <!-- Charts -->
+                        <div class="charts-grid">
+                            <!-- Trend Chart - Full Width -->
+                            <div class="chart-card full-width">
+                                <div class="chart-header">
+                                    <div>
+                                        <div class="chart-title">📉 Defect Trend Over Time</div>
+                                        <div class="chart-subtitle">Daily defect count analysis</div>
+                                    </div>
+                                    <div class="filters" id="trend-filters">
+                                        <button class="filter-btn active" data-period="daily">Daily</button>
+                                        <button class="filter-btn" data-period="weekly">Weekly</button>
+                                        <button class="filter-btn" data-period="monthly">Monthly</button>
+                                    </div>
+                                </div>
+                                <div class="chart-container tall">
+                                    <canvas id="trendChart"></canvas>
+                                </div>
+                            </div>
+
+                            <div class="charts-row">
+                                <!-- Defect Types Chart -->
+                                <div class="chart-card">
+                                    <div class="chart-header">
+                                        <div>
+                                            <div class="chart-title">🔴 Defect Types Distribution</div>
+                                            <div class="chart-subtitle">Breakdown by defect category</div>
+                                        </div>
+                                        <span class="chart-badge">${Object.keys(this.data.defect_types).length} Types</span>
+                                    </div>
+                                    <div class="chart-container">
+                                        <canvas id="defectTypesChart"></canvas>
+                                    </div>
+                                </div>
+
+                                <!-- Machine Comparison Chart -->
+                                <div class="chart-card">
+                                    <div class="chart-header">
+                                        <div>
+                                            <div class="chart-title">🏭 Machine Performance</div>
+                                            <div class="chart-subtitle">Defects per meter by machine</div>
+                                        </div>
+                                    </div>
+                                    <div class="chart-container">
+                                        <canvas id="machineChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="charts-row">
+                                <!-- Hourly Distribution -->
+                                <div class="chart-card">
+                                    <div class="chart-header">
+                                        <div>
+                                            <div class="chart-title">⏰ Hourly Defect Distribution</div>
+                                            <div class="chart-subtitle">When do most defects occur?</div>
+                                        </div>
+                                    </div>
+                                    <div class="chart-container">
+                                        <canvas id="hourlyChart"></canvas>
+                                    </div>
+                                </div>
+
+                                <!-- Day of Week -->
+                                <div class="chart-card">
+                                    <div class="chart-header">
+                                        <div>
+                                            <div class="chart-title">📅 Day of Week Analysis</div>
+                                            <div class="chart-subtitle">Defects by day of the week</div>
+                                        </div>
+                                    </div>
+                                    <div class="chart-container">
+                                        <canvas id="dayOfWeekChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="charts-row">
+                                <!-- Camera Distribution -->
+                                <div class="chart-card">
+                                    <div class="chart-header">
+                                        <div>
+                                            <div class="chart-title">📷 Camera Detection Rate</div>
+                                            <div class="chart-subtitle">Defects detected by each camera</div>
+                                        </div>
+                                    </div>
+                                    <div class="chart-container">
+                                        <canvas id="cameraChart"></canvas>
+                                    </div>
+                                </div>
+
+                                <!-- Defects per Roll Distribution -->
+                                <div class="chart-card">
+                                    <div class="chart-header">
+                                        <div>
+                                            <div class="chart-title">📊 Defects per Roll Distribution</div>
+                                            <div class="chart-subtitle">Histogram of defect counts</div>
+                                        </div>
+                                    </div>
+                                    <div class="chart-container">
+                                        <canvas id="distributionChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Tables Row -->
+                            <div class="charts-row">
+                                <!-- Top Fabrics Table -->
+                                <div class="table-card">
+                                    <div class="chart-header">
+                                        <div>
+                                            <div class="chart-title">🧵 Fabric Quality Analysis</div>
+                                            <div class="chart-subtitle">Top 10 fabrics by defect rate</div>
+                                        </div>
+                                    </div>
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Fabric</th>
+                                                <th>Rolls</th>
+                                                <th>Defects</th>
+                                                <th>Avg/Roll</th>
+                                                <th>Quality</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="fabricsTable"></tbody>
+                                    </table>
+                                </div>
+
+                                <!-- Machine Stats Table -->
+                                <div class="table-card">
+                                    <div class="chart-header">
+                                        <div>
+                                            <div class="chart-title">🏭 Machine Statistics</div>
+                                            <div class="chart-subtitle">Detailed machine performance</div>
+                                        </div>
+                                    </div>
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Machine</th>
+                                                <th>Rolls</th>
+                                                <th>Defects</th>
+                                                <th>Defects/m</th>
+                                                <th>Performance</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="machinesTable"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </main>
+                `;
+
+                this.populateTables();
+                this.setupFilters();
+            }
+
+            populateTables() {
+                // Fabrics Table
+                const fabricsBody = document.getElementById('fabricsTable');
+                const fabricsSorted = Object.entries(this.data.fabrics)
+                    .sort((a, b) => b[1].defects - a[1].defects)
+                    .slice(0, 10);
+                
+                const maxDefects = Math.max(...fabricsSorted.map(f => f[1].avg_defects_per_roll));
+                
+                fabricsBody.innerHTML = fabricsSorted.map(([name, stats]) => {
+                    const quality = Math.max(0, 100 - (stats.avg_defects_per_roll / maxDefects * 100));
+                    return `
+                        <tr>
+                            <td><strong>${name}</strong></td>
+                            <td>${this.formatNumber(stats.rolls)}</td>
+                            <td class="highlight">${this.formatNumber(stats.defects)}</td>
+                            <td>${stats.avg_defects_per_roll}</td>
+                            <td>
+                                <div class="progress-bar">
+                                    <div class="progress-bar-fill" style="width: ${quality}%"></div>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                // Machines Table
+                const machinesBody = document.getElementById('machinesTable');
+                const machinesSorted = Object.entries(this.data.machines)
+                    .sort((a, b) => a[1].defects_per_meter - b[1].defects_per_meter);
+                
+                const maxDPM = Math.max(...machinesSorted.map(m => m[1].defects_per_meter));
+                
+                machinesBody.innerHTML = machinesSorted.map(([name, stats]) => {
+                    const perf = maxDPM > 0 ? Math.max(0, 100 - (stats.defects_per_meter / maxDPM * 100)) : 100;
+                    return `
+                        <tr>
+                            <td><strong>${name}</strong></td>
+                            <td>${this.formatNumber(stats.rolls)}</td>
+                            <td class="highlight">${this.formatNumber(stats.defects)}</td>
+                            <td>${stats.defects_per_meter}</td>
+                            <td>
+                                <div class="progress-bar">
+                                    <div class="progress-bar-fill" style="width: ${perf}%"></div>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            setupFilters() {
+                const filterBtns = document.querySelectorAll('#trend-filters .filter-btn');
+                filterBtns.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        filterBtns.forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                        this.updateTrendChart(btn.dataset.period);
+                    });
+                });
+            }
+
+            initCharts() {
+                // Chart.js defaults
+                Chart.defaults.color = 'rgba(255, 255, 255, 0.7)';
+                Chart.defaults.borderColor = 'rgba(255, 255, 255, 0.1)';
+                Chart.defaults.font.family = 'Inter';
+
+                this.createTrendChart();
+                this.createDefectTypesChart();
+                this.createMachineChart();
+                this.createHourlyChart();
+                this.createDayOfWeekChart();
+                this.createCameraChart();
+                this.createDistributionChart();
+            }
+
+            createTrendChart() {
+                const ctx = document.getElementById('trendChart').getContext('2d');
+                const dailyData = this.data.daily_data;
+                const labels = Object.keys(dailyData);
+                const defects = labels.map(d => dailyData[d].defects);
+                const rolls = labels.map(d => dailyData[d].rolls);
+
+                this.charts.trend = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            {
+                                label: 'Defects',
+                                data: defects,
+                                borderColor: '#E91E63',
+                                backgroundColor: 'rgba(233, 30, 99, 0.1)',
+                                fill: true,
+                                tension: 0.4,
+                                pointRadius: 2,
+                                pointHoverRadius: 6
+                            },
+                            {
+                                label: 'Rolls',
+                                data: rolls,
+                                borderColor: '#00BCD4',
+                                backgroundColor: 'rgba(0, 188, 212, 0.1)',
+                                fill: true,
+                                tension: 0.4,
+                                pointRadius: 2,
+                                pointHoverRadius: 6,
+                                yAxisID: 'y1'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                            mode: 'index',
+                            intersect: false
+                        },
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                                labels: { usePointStyle: true }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                grid: { display: false },
+                                ticks: { maxRotation: 45 }
+                            },
+                            y: {
+                                position: 'left',
+                                title: { display: true, text: 'Defects' }
+                            },
+                            y1: {
+                                position: 'right',
+                                title: { display: true, text: 'Rolls' },
+                                grid: { drawOnChartArea: false }
+                            }
+                        }
+                    }
+                });
+            }
+
+            updateTrendChart(period) {
+                let data;
+                if (period === 'daily') {
+                    data = this.data.daily_data;
+                } else if (period === 'weekly') {
+                    data = this.data.weekly_data;
+                } else {
+                    data = this.data.monthly_data;
+                }
+
+                const labels = Object.keys(data);
+                const defects = labels.map(d => data[d].defects);
+                const rolls = labels.map(d => data[d].rolls);
+
+                this.charts.trend.data.labels = labels;
+                this.charts.trend.data.datasets[0].data = defects;
+                this.charts.trend.data.datasets[1].data = rolls;
+                this.charts.trend.update();
+            }
+
+            createDefectTypesChart() {
+                const ctx = document.getElementById('defectTypesChart').getContext('2d');
+                const types = this.data.defect_types;
+                const labels = Object.keys(types);
+                const values = Object.values(types);
+
+                this.charts.defectTypes = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            data: values,
+                            backgroundColor: [
+                                'rgba(233, 30, 99, 0.8)',
+                                'rgba(0, 188, 212, 0.8)',
+                                'rgba(156, 39, 176, 0.8)',
+                                'rgba(255, 152, 0, 0.8)',
+                                'rgba(76, 175, 80, 0.8)',
+                                'rgba(63, 81, 181, 0.8)'
+                            ],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '60%',
+                        plugins: {
+                            legend: {
+                                position: 'right',
+                                labels: { usePointStyle: true }
+                            }
+                        }
+                    }
+                });
+            }
+
+            createMachineChart() {
+                const ctx = document.getElementById('machineChart').getContext('2d');
+                const machines = this.data.machines;
+                const labels = Object.keys(machines);
+                const defectsPerMeter = labels.map(m => machines[m].defects_per_meter);
+                const avgDefects = labels.map(m => machines[m].avg_defects_per_roll);
+
+                this.charts.machine = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            {
+                                label: 'Defects per Meter',
+                                data: defectsPerMeter,
+                                backgroundColor: 'rgba(233, 30, 99, 0.8)',
+                                borderRadius: 8
+                            },
+                            {
+                                label: 'Avg Defects per Roll',
+                                data: avgDefects,
+                                backgroundColor: 'rgba(0, 188, 212, 0.8)',
+                                borderRadius: 8
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                                labels: { usePointStyle: true }
+                            }
+                        },
+                        scales: {
+                            x: { grid: { display: false } },
+                            y: { beginAtZero: true }
+                        }
+                    }
+                });
+            }
+
+            createHourlyChart() {
+                const ctx = document.getElementById('hourlyChart').getContext('2d');
+                const hourly = this.data.hourly_data;
+                const labels = Array.from({ length: 24 }, (_, i) => `${i}:00`);
+                const defects = labels.map((_, i) => (hourly[i] || { defects: 0 }).defects);
+
+                this.charts.hourly = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Defects',
+                            data: defects,
+                            backgroundColor: defects.map((d, i) => {
+                                const max = Math.max(...defects);
+                                const intensity = d / max;
+                                return `rgba(233, 30, 99, ${0.3 + intensity * 0.7})`;
+                            }),
+                            borderRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            x: { grid: { display: false } },
+                            y: { beginAtZero: true }
+                        }
+                    }
+                });
+            }
+
+            createDayOfWeekChart() {
+                const ctx = document.getElementById('dayOfWeekChart').getContext('2d');
+                const dow = this.data.day_of_week_data;
+                const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+                const defects = days.map(d => (dow[d] || { defects: 0 }).defects);
+                const rolls = days.map(d => (dow[d] || { rolls: 0 }).rolls);
+
+                this.charts.dayOfWeek = new Chart(ctx, {
+                    type: 'radar',
+                    data: {
+                        labels: days.map(d => d.substring(0, 3)),
+                        datasets: [{
+                            label: 'Defects',
+                            data: defects,
+                            backgroundColor: 'rgba(233, 30, 99, 0.2)',
+                            borderColor: '#E91E63',
+                            pointBackgroundColor: '#E91E63'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            r: {
+                                grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                                angleLines: { color: 'rgba(255, 255, 255, 0.1)' }
+                            }
+                        }
+                    }
+                });
+            }
+
+            createCameraChart() {
+                const ctx = document.getElementById('cameraChart').getContext('2d');
+                const cameras = this.data.camera_data;
+                const labels = Object.keys(cameras).sort((a, b) => {
+                    const numA = parseInt(a.replace('Camera ', ''));
+                    const numB = parseInt(b.replace('Camera ', ''));
+                    return numA - numB;
+                });
+                const defects = labels.map(c => cameras[c].defects);
+
+                this.charts.camera = new Chart(ctx, {
+                    type: 'polarArea',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            data: defects,
+                            backgroundColor: labels.map((_, i) => {
+                                const hue = (i * 30) % 360;
+                                return `hsla(${hue}, 70%, 50%, 0.7)`;
+                            })
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'right',
+                                labels: { usePointStyle: true }
+                            }
+                        }
+                    }
+                });
+            }
+
+            createDistributionChart() {
+                const ctx = document.getElementById('distributionChart').getContext('2d');
+                const distribution = this.data.defects_per_roll_distribution;
+                
+                // Create histogram bins
+                const bins = [0, 5, 10, 20, 50, 100, 200, 500, 1000];
+                const counts = new Array(bins.length).fill(0);
+                
+                distribution.forEach(d => {
+                    for (let i = bins.length - 1; i >= 0; i--) {
+                        if (d >= bins[i]) {
+                            counts[i]++;
+                            break;
+                        }
+                    }
+                });
+
+                const labels = bins.map((b, i) => {
+                    if (i === bins.length - 1) return `${b}+`;
+                    return `${b}-${bins[i + 1] - 1}`;
+                });
+
+                this.charts.distribution = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Rolls',
+                            data: counts,
+                            backgroundColor: 'rgba(156, 39, 176, 0.8)',
+                            borderRadius: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            x: {
+                                grid: { display: false },
+                                title: { display: true, text: 'Defects per Roll' }
+                            },
+                            y: {
+                                beginAtZero: true,
+                                title: { display: true, text: 'Number of Rolls' }
+                            }
+                        }
+                    }
+                });
+            }
+
+            showError(error) {
+                document.getElementById('app').innerHTML = `
+                    <div class="error">
+                        <div class="error-icon">⚠️</div>
+                        <h2>Unable to Load Dashboard</h2>
+                        <p>${error.message}</p>
+                        <p style="margin-top: 1rem; color: var(--text-muted);">
+                            Run the Python script first:<br>
+                            <code style="background: rgba(255,255,255,0.1); padding: 0.5rem 1rem; border-radius: 8px; display: inline-block; margin-top: 0.5rem;">
+                                python parse_xml_data.py
+                            </code>
+                        </p>
+                    </div>
+                `;
+            }
+        }
+
+        // Initialize Dashboard
+        new ArgussDashboard();
+    </script>
+</body>
+</html>
